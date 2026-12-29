@@ -10,6 +10,7 @@ __license__ = 'AGPLv3+'
 
 __all__ = ['html_2_ascii_table', 'csv_2_ascii_table', 'FORCE_WIDTH1_CHARS']
 
+import io
 import sys
 import unicodedata
 import logging
@@ -895,10 +896,12 @@ def main_entry(argv):
         arg_parser = argparse.ArgumentParser(
             description='Yet Another Table Generator, ' \
             'convert CSV or html table to ASCII art table.')
+        # FileType gained encoding support in Python 3.4.
+        input_options = {'encoding': 'utf-8-sig'} if sys.version_info >= (3, 4) else {}
         arg_parser.add_argument(
             "-i",
             "--input-file",
-            type=argparse.FileType('r'),
+            type=argparse.FileType('r', **input_options),
             help="source file, read from stdin if not specified",
             metavar='INFILE',
             dest="input_file")
@@ -1038,13 +1041,8 @@ def main_entry(argv):
         if output_file is None:
             sys.stdout.write(out_content)
         else:
-            outfile = open(output_file, 'w')
-            # Convert content to utf-8 when python 2, avoid following error:
-            # UnicodeDecodeError: 'ascii' codec can't decode byte 0xe8 in position xx
-            if sys.version_info[0] < 3:
-                out_content = out_content.encode('utf-8')
-            outfile.write(out_content)
-            outfile.close()
+            with io.open(output_file, 'w', encoding='utf-8') as outfile:
+                outfile.write(to_unicode(out_content))
     else:
         sys.stderr.write("Warn: No table is generated, may be your input " \
                          "data is empty or unnormal.\n")
