@@ -241,6 +241,24 @@ class TestHtmlTableConverter(unittest.TestCase):
             result, expect)
         self.assertEqual(result.rstrip(), expect.rstrip(), fail_msg)
 
+    @unittest.skipIf(sys.version_info < (3, 4), "FileType encoding requires Python 3.4")
+    def test_cmdline_utf8_csv_with_bom(self):
+        fd, source = tempfile.mkstemp()
+        os.close(fd)
+        self.addCleanup(os.remove, source)
+        fd, result = tempfile.mkstemp()
+        os.close(fd)
+        self.addCleanup(os.remove, result)
+        with open(source, 'wb') as f:
+            f.write(u'Название,Версия\napp,1\n'.encode('utf-8-sig'))
+
+        yatg.main_entry(['yatg', '-i', source, '-d', ',', '-o', result])
+
+        with open(result, 'rb') as f:
+            output = f.read().decode('utf-8')
+        self.assertIn(u'Название', output)
+        self.assertNotIn(u'\ufeff', output)
+
     def test_cmdline(self):
         _, tmpfn = tempfile.mkstemp()
         yatg.main_entry([
